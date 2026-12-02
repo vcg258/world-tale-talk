@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -52,6 +53,12 @@ public class WorldSettingRetrievalEvalTest {
     // 운영 indexWorld의 TokenTextSplitter 기본값(800토큰, 350자)과 같은 값 (운영 쪽 상수가 private이라 직접 맞춤)
     private static final int DEFAULT_CHUNK_SIZE = 800;
     private static final int DEFAULT_MIN_CHUNK_SIZE = 350;
+    private static final Map<Integer, Integer> CHUNK_SIZE_PLAN = new LinkedHashMap<>();
+    static {
+        CHUNK_SIZE_PLAN.put(800, 350);
+        CHUNK_SIZE_PLAN.put(400, 175);
+        CHUNK_SIZE_PLAN.put(200, 90);
+    }
 
     /**
      * 테스트를 시작할때 현재 프로젝트 루트 경로에 존재하는 elfheim.txt를 청킹해서 VectorStore에 넣음
@@ -60,20 +67,7 @@ public class WorldSettingRetrievalEvalTest {
      */
     @BeforeEach
     void indexEvalWorld() throws IOException {
-        deleteEvalIndex(); // 이전 실행이 중간에 중단돼서 남은 평가용 청크가 있을 수 있어 먼저 삭제
-        othersBefore = countOthers(); // 평가용 청크를 넣기 전에 기존 청크 수를 기록
-
-        List<Document> chunks = splitEvalWorld(DEFAULT_CHUNK_SIZE, DEFAULT_MIN_CHUNK_SIZE);
-        chunkTexts = chunks.stream().map(Document::getText).toList();
-
-        // 운영 indexWorld와 같은 메타데이터 구조(sourceType, sourceId)로 저장
-        List<Document> docs = chunks.stream()
-                .map(c -> new Document(c.getText(), Map.of(
-                        "sourceType", "WORLD_SETTING",
-                        "sourceId", EVAL_WORLD_ID.toString())))
-                .toList();
-        vectorStore.add(docs);
-        log.info("평가용 청크 인덱싱 완료: {}", docs.size());
+        reindexEvalWorld(DEFAULT_CHUNK_SIZE, DEFAULT_MIN_CHUNK_SIZE);
     }
 
     /**
@@ -237,6 +231,48 @@ public class WorldSettingRetrievalEvalTest {
         assertEquals(answerIdx, resultIdx);
     }
 
+    @Test
+    @DisplayName("청크 크기(800/400/200)마다 다시 인덱싱해서 공통 질문만 채점하고 유형별 평균을 로그로 출력한다")
+    void runChunkSizeExperiment() throws IOException {
+        List<RagEvalCase> ragEvalCases = loadEvalCases();
+        List<RagEvalCase> commonCases = findCommonCases(ragEvalCases);
+        List<Integer> chunkCounts = new ArrayList<>();
+        List<Double> randomAllMrrs = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> entry : CHUNK_SIZE_PLAN.entrySet()) {
+            reindexEvalWorld(entry.getKey(), entry.getValue());
+            List<TypeSummary> randoms = RandomBaseline.simulate(commonCases, chunkTexts, RANDOM_TRIALS, RANDOM_SEED);
+            List<CaseResult> results = commonCases.stream().map(result -> evaluateCase(result)).toList();
+            List<TypeSummary> summaries = EvalReport.averageByType(results);
+            chunkCounts.add(chunkTexts.size());
+            log.info("크기 {}, 청크 수 {}, 공통 질문 수 {}", entry.getKey(), chunkTexts.size(), commonCases.size());
+            for (int i = 0; i < summaries.size(); i++) {
+                TypeSummary summary = summaries.get(i);
+                TypeSummary random = randoms.get(i);
+                if (random.name().equals("ALL")) {
+                    randomAllMrrs.add(random.mrrAvg5());
+                }
+                assertEquals(summary.name(), random.name());
+                log.info("name={} queryCount={} mrr@5={} random mrr@5={} diff={} / r@1={} random r@1={} diff={}",
+                        summary.name(),
+                        summary.queryCount(),
+                        summary.mrrAvg5(),
+                        random.mrrAvg5(),
+                        summary.mrrAvg5() - random.mrrAvg5(),
+                        summary.recallAvg1(),
+                        random.recallAvg1(),
+                        summary.recallAvg1() - random.recallAvg1());
+            }
+            assertEquals(commonCases.stream().map(RagEvalCase::id).toList(), results.stream().map(CaseResult::id).toList());
+        }
+        for (int i = 1; i < chunkCounts.size(); i++) {
+            assertTrue(chunkCounts.get(i) > chunkCounts.get(i - 1));
+        }
+        for (int i = 1; i < randomAllMrrs.size(); i++) {
+            assertTrue(randomAllMrrs.get(i) < randomAllMrrs.get(i - 1));
+        }
+        assertEquals(CHUNK_SIZE_PLAN.size(), randomAllMrrs.size());
+    }
+
 
     /* Helper Method */
 
@@ -355,5 +391,59 @@ public class WorldSettingRetrievalEvalTest {
         List<Document> docs = worldSettingRetriever.retrieve(EVAL_WORLD_ID, ragEvalCase.query(), chunkTexts.size());
         List<String> texts = docs.stream().map(Document::getText).toList();
         return EvalReport.scoreCase(ragEvalCase, texts);
+    }
+
+    /**
+     * 평가용 설정집을 인자로 받은 크기로 다시 청킹해서 VectorStore에 새로 넣고, chunkTexts를 그 청크로 바꿈
+     * (청크 크기를 바꿔가며 비교하려고 만듦. @BeforeEach도 기본값으로 이 메서드를 호출함)
+     * 헬퍼로 뺀 이유: 원래 @BeforeEach 안에만 있던 인덱싱을 크기별 실험에서도 써야 하는데, 복사해 두면 두 경로가 갈라져
+     * 기준(800) 결과가 베이스라인과 어긋나도 원인을 찾기 어려워서, 한 곳에 모아 기본 경로와 실험 경로가 같게 함
+     * 이전 평가용 청크를 먼저 지우므로 여러 번 불러도 청크가 중복으로 쌓이지 않음
+     * splitEvalWorld와 달리 chunkTexts 필드를 갱신함: evaluateCase가 chunkTexts.size()를 topK로 쓰기 때문에,
+     * 필드가 VectorStore에 들어간 청크와 달라지면 순위가 틀어짐
+     *
+     * @param chunkSize         청크 크기 (토큰)
+     * @param minChunkSizeChars 문장 끝에서 자르기 시작하는 최소 글자 수 (청크 크기를 줄일 때 같이 줄여야 함)
+     * @throws IOException 설정집 파일을 읽지 못한 경우
+     */
+    private void reindexEvalWorld(int chunkSize, int minChunkSizeChars) throws IOException {
+        deleteEvalIndex(); // 이전 실행이 중간에 중단돼서 남은 평가용 청크가 있을 수 있어 먼저 삭제
+        othersBefore = countOthers(); // 평가용 청크를 넣기 전에 기존 청크 수를 기록
+
+        List<Document> chunks = splitEvalWorld(chunkSize, minChunkSizeChars);
+        chunkTexts = chunks.stream().map(Document::getText).toList();
+
+        // 운영 indexWorld와 같은 메타데이터 구조(sourceType, sourceId)로 저장
+        List<Document> docs = chunks.stream()
+                .map(c -> new Document(c.getText(), Map.of(
+                        "sourceType", "WORLD_SETTING",
+                        "sourceId", EVAL_WORLD_ID.toString())))
+                .toList();
+        vectorStore.add(docs);
+        log.info("평가용 청크 인덱싱 완료: {}", docs.size());
+    }
+
+    /**
+     * 비교할 모든 청크 크기(CHUNK_SIZE_PLAN)에서 정답 문구가 깨지지 않은 질문만 골라서 반환함
+     * 크기마다 살아남는 질문이 다르면 서로 다른 질문의 점수를 비교하게 되므로, 측정 전에 같은 질문 집합을 먼저 확정하려고 만듦
+     * 청킹만 하고 임베딩을 호출하지 않으므로 비용이 들지 않고, chunkTexts 필드와 VectorStore는 건드리지 않음
+     * (모든 크기의 깨진 질문을 한꺼번에 봐야 하는 commonCases 때문에, 크기마다 재인덱싱하는 측정 단계와 분리함)
+     *
+     * @param ragEvalCases 평가 질문 전체 목록
+     * @return 모든 크기에서 정답 문구가 살아 있는 질문 목록 (입력 순서 유지)
+     * @throws IOException 설정집 파일을 읽지 못한 경우
+     */
+    private List<RagEvalCase> findCommonCases(List<RagEvalCase> ragEvalCases) throws IOException {
+        List<Map<String, List<String>>> brokenPerSize = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> entry : CHUNK_SIZE_PLAN.entrySet()) {
+            List<Document> chunkDocs = splitEvalWorld(entry.getKey(), entry.getValue());
+            List<String> splitTexts = chunkDocs.stream().map(Document::getText).toList();
+            Map<String, List<String>> broken = EvalSetValidator.findBrokenCases(ragEvalCases, splitTexts);
+            brokenPerSize.add(broken);
+            log.info("크기 {} / 청크 {}개 / 깨진 질문 {}", entry.getKey(), splitTexts.size(), broken.keySet());
+        }
+        List<RagEvalCase> common = EvalSetValidator.commonCases(ragEvalCases, brokenPerSize);
+        log.info("공통 질문 {}건 / 전체 {}건", common.size(), ragEvalCases.size());
+        return common;
     }
 }
