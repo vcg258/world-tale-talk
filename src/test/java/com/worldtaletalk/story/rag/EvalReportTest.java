@@ -116,6 +116,44 @@ public class EvalReportTest {
         );
     }
 
+    @Test
+    @DisplayName("정답까지의 누적 글자 수 평균과 상위 k개 안에서 못 찾은 질문 수를 구하고 잘못된 입력은 예외")
+    void hitCostTest() {
+        // a: 1위(3자) / b: 3위(2+1+4=7자) / c: 어느 청크에도 없음 / d: 3위(1+1+2=4자)
+        List<RagEvalCase> cases = List.of(
+                new RagEvalCase("a", "w", "DIRECT", "q", List.of("가")),
+                new RagEvalCase("b", "w", "DIRECT", "q", List.of("나")),
+                new RagEvalCase("c", "w", "DIRECT", "q", List.of("라")),
+                new RagEvalCase("d", "w", "DIRECT", "q", List.of("다"))
+        );
+        List<List<String>> rankedTexts = List.of(
+                List.of("가가가", "나", "다"),
+                List.of("다다", "가", "나나나나"),
+                List.of("가", "나", "다"),
+                List.of("가", "나", "다다")
+        );
+        HitCost k3 = EvalReport.hitCost(cases, rankedTexts, 3);
+        HitCost k2 = EvalReport.hitCost(cases, rankedTexts, 2);
+        HitCost allMissing = EvalReport.hitCost(cases.subList(2, 3), rankedTexts.subList(2, 3), 3);
+
+        assertAll(
+                // k=3: a, b, d를 찾음 → (3 + 7 + 4) / 3, c만 못 찾음
+                () -> assertEquals(14.0 / 3, k3.avgChars(), 1e-9),
+                () -> assertEquals(1, k3.notFoundCount()),
+                () -> assertEquals(4, k3.queryCount()),
+                // k=2: 3위인 b, d는 인정되지 않아 a만 남음 → 평균 3, 못 찾은 질문 3건
+                () -> assertEquals(3.0, k2.avgChars(), 1e-9),
+                () -> assertEquals(3, k2.notFoundCount()),
+                // 찾은 질문이 하나도 없으면 평균은 NaN
+                () -> assertTrue(Double.isNaN(allMissing.avgChars())),
+                () -> assertEquals(1, allMissing.notFoundCount()),
+                // 잘못된 입력은 예외
+                () -> assertThrows(IllegalArgumentException.class, () -> EvalReport.hitCost(cases, rankedTexts.subList(0, 3), 3)),
+                () -> assertThrows(IllegalArgumentException.class, () -> EvalReport.hitCost(List.of(), List.of(), 3)),
+                () -> assertThrows(IllegalArgumentException.class, () -> EvalReport.hitCost(cases, rankedTexts, 0))
+        );
+    }
+
     // 테스트용 더미 값 추가 헬퍼 (질문 4건: 정답 문구는 청크 텍스트 "A"처럼 한 글자로 둠)
     private static List<RagEvalCase> createEvalCases() {
         return List.of(

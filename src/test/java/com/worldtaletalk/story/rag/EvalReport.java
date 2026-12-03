@@ -166,6 +166,43 @@ public final class EvalReport {
         return csv.toString();
     }
 
+    /**
+     * 질문마다 정답 문구가 처음 나온 순위까지의 글자 수를 합해서 평균을 내고, 상위 k개 안에서 못 찾은 질문 수를 셈
+     * 청크 크기가 달라도 같은 단위(글자)로 "정답을 찾기까지 읽는 양"을 비교하려고 만듦
+     * 정답 순위가 k보다 뒤이거나 없으면 못 찾은 질문으로 세고 평균에서는 뺌 (순위 밖의 글자 수는 모델이 받지 못하기 때문)
+     * 전체 질문 평균만 구하고 유형별로는 나누지 않음
+     *
+     * @param ragEvalCases 평가 질문 목록
+     * @param rankedTexts  질문과 같은 순서로 대응하는 검색 순위 텍스트 (유사도 높은 순)
+     * @param k            상위 몇 개까지 인정할지
+     * @return 평균 누적 글자 수(찾은 질문이 없으면 NaN), 못 찾은 질문 수, 전체 질문 수
+     * @throws IllegalArgumentException 질문과 순위 텍스트의 개수가 다르거나, 비어 있거나, k가 1보다 작은 경우
+     */
+    static HitCost hitCost(List<RagEvalCase> ragEvalCases, List<List<String>> rankedTexts, int k) {
+        if (ragEvalCases.size() != rankedTexts.size()) {
+            throw new IllegalArgumentException("크기가 다름");
+        }
+        if (ragEvalCases.isEmpty()) {
+            throw new IllegalArgumentException("계산할 질문이 없음");
+        }
+        if (k < 1) {
+            throw new IllegalArgumentException("k는 1 이상이어야 함 k : " + k);
+        }
+        List<Integer> chars = new ArrayList<>();
+        int notFound = 0;
+        for (int i = 0; i < ragEvalCases.size(); i++) {
+            List<String> texts = rankedTexts.get(i);
+            int rank = RetrievalMetrics.firstRelevantRank(texts, ragEvalCases.get(i).expectedAnchors());
+            if (rank < 1 || rank > k) {
+                notFound++;
+                continue;
+            }
+            chars.add(texts.subList(0, rank).stream().mapToInt(String::length).sum());
+        }
+        double avgChars = chars.isEmpty() ? Double.NaN : chars.stream().mapToInt(Integer::intValue).average().getAsDouble();
+        return new HitCost(avgChars, notFound, ragEvalCases.size());
+    }
+
     /* Helper Method */
 
     /**

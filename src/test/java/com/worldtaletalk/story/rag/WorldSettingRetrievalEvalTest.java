@@ -282,6 +282,14 @@ public class WorldSettingRetrievalEvalTest {
             log.info("크기 {}, topK {}, 청크 수 {}, 공통 질문 수 {}", entry.getKey(), k, chunkTexts.size(), commonCases.size());
             recallByType.forEach((name, recall) ->
                     log.info("name={} r@{}={}", name, k, recall));
+            // 보조 지표: 첫 정답까지 읽어야 하는 글자 수와 상위 k개 안에서 못 찾은 질문 수
+            HitCost cost = EvalReport.hitCost(commonCases, ranked, k);
+            log.info("크기 {}, 첫 정답까지 평균 글자 수 {}, 상위 {}개 안에서 못 찾은 질문 {} / {}",
+                    entry.getKey(), cost.avgChars(), k, cost.notFoundCount(), cost.queryCount());
+            // 서로 다른 방식으로 구한 두 값이 어긋나지 않는지 확인 (ALL recall이 1.0이면 못 찾은 질문은 0건)
+            if (recallByType.get("ALL") >= 1.0) {
+                assertEquals(0, cost.notFoundCount());
+            }
             // 기준(800/top5)은 기존 채점 경로의 recall@5 평균과 같아야 함 (순위 텍스트를 잘못 꺼냈는지 확인)
             if (entry.getKey() == DEFAULT_CHUNK_SIZE) {
                 List<CaseResult> results = commonCases.stream().map(r -> evaluateCase(r)).toList();
