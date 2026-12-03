@@ -1,5 +1,6 @@
 package com.worldtaletalk.persona.controller;
 
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.global.security.CustomUserDetails;
 import com.worldtaletalk.session.service.StorySessionsService;
 import com.worldtaletalk.user.domain.user.UserRole;
@@ -22,6 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(PersonaViewController.class)
 class PersonaViewControllerTest {
 

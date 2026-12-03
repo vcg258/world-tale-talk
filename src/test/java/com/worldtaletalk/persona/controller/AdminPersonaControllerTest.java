@@ -1,5 +1,6 @@
 package com.worldtaletalk.persona.controller;
 
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.persona.dto.PersonasBaseStatsDTO;
 import com.worldtaletalk.persona.dto.PersonasDTO;
 import com.worldtaletalk.persona.service.PersonasBaseStatsService;
@@ -27,6 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
+@MockSecurityFilterBeans
 @WebMvcTest(AdminPersonaController.class)
 class AdminPersonaControllerTest {
 

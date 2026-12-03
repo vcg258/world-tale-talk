@@ -1,5 +1,6 @@
 package com.worldtaletalk.report.controller;
 
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.global.security.CustomUserDetails;
 import com.worldtaletalk.report.domain.ReportTargetType;
 import com.worldtaletalk.report.service.ReportsService;
@@ -26,6 +27,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(ReportViewController.class)
 class ReportViewControllerTest {
 

@@ -1,5 +1,7 @@
 package com.worldtaletalk.world.controller;
 
+import com.worldtaletalk.rating.service.WorldRatingsService;
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.persona.dto.PersonasDTO;
 import com.worldtaletalk.persona.service.PersonasBaseStatsService;
 import com.worldtaletalk.persona.service.PersonasService;
@@ -13,6 +15,8 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import org.springframework.data.domain.PageImpl;
+
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.eq;
@@ -22,6 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(WorldViewController.class)
 class WorldViewControllerTest {
 
@@ -30,13 +35,15 @@ class WorldViewControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private WorldsService worldsService;
+    @MockitoBean private WorldRatingsService worldRatingsService;
     @MockitoBean private PersonasService personasService;
     @MockitoBean private UserService userService;
 
     @Test
     @WithMockUser
     void detail() throws Exception {
-        given(worldsService.getWorldById(1L)).willReturn(WorldsDTO.builder().id(1L).build());
+        given(worldsService.getWorldByActiveId(1L)).willReturn(WorldsDTO.builder().id(1L).build());
+        given(worldRatingsService.getWorldRatings(1L, null, 1)).willReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(get(DETAIL, 1L))
                 .andExpect(status().isOk())
@@ -44,7 +51,7 @@ class WorldViewControllerTest {
                 .andExpect(model().attributeExists("world"))
                 .andDo(print());
 
-        then(worldsService).should().getWorldById(eq(1L));
+        then(worldsService).should().getWorldByActiveId(eq(1L));
     }
 
     @Test

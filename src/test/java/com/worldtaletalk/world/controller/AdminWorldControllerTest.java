@@ -1,5 +1,6 @@
 package com.worldtaletalk.world.controller;
 
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.user.service.UserService;
 import com.worldtaletalk.world.domain.WorldGenre;
 import com.worldtaletalk.world.dto.WorldsDTO;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(AdminWorldController.class)
 class AdminWorldControllerTest {
 

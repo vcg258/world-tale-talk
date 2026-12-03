@@ -1,5 +1,6 @@
 package com.worldtaletalk.rating.controller;
 
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.global.security.CustomUserDetails;
 import com.worldtaletalk.rating.dto.WorldRatingsDTO;
 import com.worldtaletalk.rating.service.WorldRatingsService;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(RatingViewController.class)
 class RatingViewControllerTest {
 
@@ -94,8 +96,6 @@ class RatingViewControllerTest {
 
     @Test
     void saveRating_new() throws Exception {
-        given(worldRatingsService.getMyRatingByWorldAndUser(eq(1L), eq(1L))).willReturn(null);
-
         mockMvc.perform(post(FORM, 1L)
                         .param("sessionId", "1")
                         .param("score", "5")
@@ -106,8 +106,7 @@ class RatingViewControllerTest {
                 .andExpect(redirectedUrl("/mypage/ratings"))
                 .andDo(print());
 
-        then(worldRatingsService).should().addWorldRating(any());
-        then(worldRatingsService).should(never()).modifyWorldRating(any());
+        then(worldRatingsService).should().saveRating(any());
     }
 
     @Test
@@ -122,7 +121,6 @@ class RatingViewControllerTest {
                 .andExpect(redirectedUrl("/worlds/1/ratings?sessionId=1"))
                 .andDo(print());
 
-        then(worldRatingsService).should(never()).addWorldRating(any());
-        then(worldRatingsService).should(never()).modifyWorldRating(any());
+        then(worldRatingsService).should(never()).saveRating(any());
     }
 }

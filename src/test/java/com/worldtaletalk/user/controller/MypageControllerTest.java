@@ -1,8 +1,11 @@
 package com.worldtaletalk.user.controller;
 
+import com.worldtaletalk.global.mail.EmailOtpService;
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.global.security.CustomUserDetails;
 import com.worldtaletalk.rating.dto.WorldRatingsDTO;
 import com.worldtaletalk.rating.service.WorldRatingsService;
+import com.worldtaletalk.session.domain.SessionStatus;
 import com.worldtaletalk.session.dto.StorySessionsDTO;
 import com.worldtaletalk.session.service.StorySessionsService;
 import com.worldtaletalk.user.domain.user.UserRole;
@@ -23,6 +26,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -30,17 +34,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(MypageController.class)
 class MypageControllerTest {
 
     private static final String INDEX = "/mypage";
     private static final String PROFILE = "/mypage/profile";
+    private static final String PROFILE_NICKNAME = "/mypage/profile?section=nickname";
     private static final String WITHDRAW = "/mypage/withdraw";
     private static final String SESSIONS = "/mypage/sessions";
     private static final String RATINGS = "/mypage/ratings";
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private UserService userService;
+    @MockitoBean private EmailOtpService emailOtpService;
     @MockitoBean private StorySessionsService storySessionsService;
     @MockitoBean private WorldRatingsService worldRatingsService;
     private CustomUserDetails loginUser;
@@ -71,7 +78,7 @@ class MypageControllerTest {
                         .with(csrf())
                         .with(user(loginUser)))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PROFILE))
+                .andExpect(redirectedUrl(PROFILE_NICKNAME))
                 .andDo(print());
 
         then(userService).should().modifyNickname(eq(1L), eq("newNick"));
@@ -84,7 +91,7 @@ class MypageControllerTest {
                         .with(csrf())
                         .with(user(loginUser)))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl(PROFILE))
+                .andExpect(redirectedUrl(PROFILE_NICKNAME))
                 .andDo(print());
 
         then(userService).should(never()).modifyNickname(any(), any());
@@ -96,7 +103,7 @@ class MypageControllerTest {
                         .with(csrf())
                         .with(user(loginUser)))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/auth/logout"))
+                .andExpect(redirectedUrl("/auth/login"))
                 .andDo(print());
 
         then(userService).should().deleteUser(eq(1L));
@@ -114,13 +121,16 @@ class MypageControllerTest {
                 .andExpect(model().attributeExists("sessionPage"))
                 .andDo(print());
 
-        then(storySessionsService).should().getMySessions(eq(1L), isNull(), eq(1));
+        // 목록 조회 + 최근 세션 조회로 같은 인자를 두 번 호출한다
+        then(storySessionsService).should(times(2)).getMySessions(eq(1L), isNull(), eq(1));
     }
 
     @Test
     void ratings() throws Exception {
         given(worldRatingsService.getMyRatings(eq(1L), eq(1)))
                 .willReturn(new PageImpl<>(List.of(WorldRatingsDTO.builder().id(1L).build())));
+        given(storySessionsService.getMySessions(eq(1L), eq(SessionStatus.COMPLETED), eq(1)))
+                .willReturn(new PageImpl<>(List.of()));
 
         mockMvc.perform(get(RATINGS).with(user(loginUser)))
                 .andExpect(status().isOk())

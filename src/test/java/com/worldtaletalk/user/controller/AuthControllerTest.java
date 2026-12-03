@@ -1,5 +1,9 @@
 package com.worldtaletalk.user.controller;
 
+import com.worldtaletalk.global.mail.SignupEmailOtpService;
+import com.worldtaletalk.global.mail.FindIdService;
+import com.worldtaletalk.global.mail.PasswordResetService;
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.global.security.CustomUserDetails;
 import com.worldtaletalk.global.security.oauth2.CustomOAuth2User;
 import com.worldtaletalk.user.domain.user.UserRole;
@@ -24,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -33,6 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(AuthController.class)
 class AuthControllerTest {
 
@@ -42,6 +48,9 @@ class AuthControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private UserService userService;
+    @MockitoBean private SignupEmailOtpService signupEmailOtpService;
+    @MockitoBean private FindIdService findIdService;
+    @MockitoBean private PasswordResetService passwordResetService;
     @MockitoBean private UserSuspensionsService userSuspensionsService;
     private CustomUserDetails loginUser;
     private OAuth2AuthenticationToken oauthToken;
@@ -106,7 +115,8 @@ class AuthControllerTest {
 
     @Test
     void submitNickname_duplicate() throws Exception {
-        given(userService.existsByNickname("dupNick")).willReturn(true);
+        // 중복 검사는 컨트롤러가 아니라 서비스(modifyNickname)가 IllegalArgumentException 으로 알린다
+        willThrow(new IllegalArgumentException("이미 사용중인 닉네임입니다.")).given(userService).modifyNickname(any(), eq("dupNick"));
 
         mockMvc.perform(post(NICKNAME)
                         .param("nickname", "dupNick")
@@ -114,10 +124,10 @@ class AuthControllerTest {
                         .with(authentication(oauthToken)))
                 .andExpect(status().isOk())
                 .andExpect(view().name("auth/nickname"))
-                .andExpect(model().attributeExists("nicknameError"))
+                .andExpect(model().attributeExists("error"))
                 .andDo(print());
 
-        then(userService).should(never()).modifyNickname(any(), any());
+        then(userService).should(never()).getUser(any());
     }
 
     @Test

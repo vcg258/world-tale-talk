@@ -1,5 +1,6 @@
 package com.worldtaletalk.notice.controller;
 
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.notice.dto.NoticesDTO;
 import com.worldtaletalk.notice.service.NoticesService;
 import com.worldtaletalk.user.service.UserService;
@@ -21,6 +22,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(NoticeViewController.class)
 class NoticeViewControllerTest {
 
