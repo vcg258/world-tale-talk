@@ -1,0 +1,13 @@
+# 개발(로컬) 환경 전용 설정: SPRING_PROFILES_ACTIVE=dev 로 실행할 때만 적용됨
+# 운영에는 필요 없는 디버깅용 값만 둠
+spring:
+  jpa:
+    show-sql: true # 실행되는 쿼리문을 로그로 보여줌
+    properties:
+      hibernate:
+        format_sql: true # 쿼리문을 보기 좋게 줄바꿈
+
+logging:
+  level:
+    org:
+      springframework.ai: DEBUG # 프롬프트와 응답 확인용

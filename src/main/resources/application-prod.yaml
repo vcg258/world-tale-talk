@@ -1,0 +1,10 @@
+# 운영 환경 전용 설정: Dockerfile의 SPRING_PROFILES_ACTIVE=prod 로 적용됨
+# 공통 설정(application.yaml)과 달라야 하는 운영 값만 둠
+spring:
+  jpa:
+    show-sql: false # 쿼리문을 로그에 남기지 않음
+
+logging:
+  level:
+    org:
+      springframework.ai: INFO # 프롬프트와 응답(유저 입력 포함)이 운영 로그에 남지 않게 함
