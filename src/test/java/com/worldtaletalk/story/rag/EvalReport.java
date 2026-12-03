@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -86,6 +87,34 @@ public final class EvalReport {
         }
         results.put("ALL", average(recalls));
         return results;
+    }
+
+    /**
+     * 유형별/전체 평균 목록을 정렬된 표 문자열로 만듦 (점수는 소수점 3자리)
+     * 로그에서 줄마다 소수점이 길게 나와 비교하기 어려워서 열을 맞춰 한눈에 보기 위함
+     * 로그 찍기와 분리해서 순수 문자열로 만든 이유는 표 모양을 테스트로 확인하기 위함
+     *
+     * @param summaries 유형별 줄들과 마지막 ALL 줄 (averageByType 결과)
+     * @return 머리글 한 줄과 summaries 줄 수만큼의 줄로 된 표 (각 줄 끝은 \n)
+     * @throws IllegalArgumentException 평균 목록이 비어 있는 경우
+     */
+    static String formatSummary(List<TypeSummary> summaries) {
+        if (summaries.isEmpty()) {
+            throw new IllegalArgumentException("표로 만들 평균이 없음");
+        }
+        StringBuilder table = new StringBuilder();
+        table.append(String.format(Locale.ROOT, "%-12s %5s %7s %7s %7s %8s\n",
+                "name", "n", "r@1", "r@3", "r@5", "mrr@5"));
+        for (TypeSummary summary : summaries) {
+            table.append(String.format(Locale.ROOT, "%-12s %5d %7.3f %7.3f %7.3f %8.3f\n",
+                    summary.name(),
+                    summary.queryCount(),
+                    summary.recallAvg1(),
+                    summary.recallAvg3(),
+                    summary.recallAvg5(),
+                    summary.mrrAvg5()));
+        }
+        return table.toString();
     }
 
     /* Helper Method */

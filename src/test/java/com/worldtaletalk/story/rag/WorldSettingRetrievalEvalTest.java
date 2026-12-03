@@ -206,28 +206,10 @@ public class WorldSettingRetrievalEvalTest {
 
         // 타입별 recall, mrr 평균
         List<TypeSummary> summaries = EvalReport.averageByType(results);
-        log.info("------ 타입별 recall, mrr 평균 ------");
-        summaries.forEach(summary ->
-                log.info("name={}, queryCount={}, r@1={}, r@3={}, r@5={}, mrr@5={}",
-                        summary.name(),
-                        summary.queryCount(),
-                        summary.recallAvg1(),
-                        summary.recallAvg3(),
-                        summary.recallAvg5(),
-                        summary.mrrAvg5()
-                ));
+        log.info("------ 타입별 recall, mrr 평균 ------\n{}", EvalReport.formatSummary(summaries));
 
         List<TypeSummary> randomBaseline = RandomBaseline.simulate(ragEvalCases, chunkTexts, RANDOM_TRIALS, RANDOM_SEED);
-        log.info("------ 질문마다 청크순서를 무작위로 섞은 후 평균 ------");
-        randomBaseline.forEach(random ->
-                log.info("name={}, queryCount={}, r@1={}, r@3={}, r@5={}, mrr@5={}",
-                        random.name(),
-                        random.queryCount(),
-                        random.recallAvg1(),
-                        random.recallAvg3(),
-                        random.recallAvg5(),
-                        random.mrrAvg5()
-                ));
+        log.info("------ 질문마다 청크순서를 무작위로 섞은 후 평균 ------\n{}", EvalReport.formatSummary(randomBaseline));
         // 결과 개수와 id 순서가 평가 세트와 같은지 검증
         assertEquals(answerIdx, resultIdx);
     }

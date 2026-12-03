@@ -74,6 +74,25 @@ public class EvalReportTest {
         );
     }
 
+    @Test
+    @DisplayName("평균 목록을 머리글과 소수점 3자리로 열이 맞춰진 표로 만들고 빈 입력은 예외")
+    void formatSummaryTest() {
+        List<TypeSummary> summaries = List.of(
+                new TypeSummary("DIRECT", 10, 0.5, 2.0 / 3, 1.0, 0.75),
+                new TypeSummary("ALL", 43, 0.4651162790697674, 0.7, 0.9651162790697675, 0.0)
+        );
+        String expected = "name             n     r@1     r@3     r@5    mrr@5\n"
+                + "DIRECT          10   0.500   0.667   1.000    0.750\n"
+                + "ALL             43   0.465   0.700   0.965    0.000\n";
+
+        assertAll(
+                // 머리글, 줄 순서, 소수점 3자리 반올림(2/3 → 0.667), 열 너비를 한 번에 검증
+                () -> assertEquals(expected, EvalReport.formatSummary(summaries)),
+                // 빈 입력은 예외
+                () -> assertThrows(IllegalArgumentException.class, () -> EvalReport.formatSummary(List.of()))
+        );
+    }
+
     // 테스트용 더미 값 추가 헬퍼 (질문 4건: 정답 문구는 청크 텍스트 "A"처럼 한 글자로 둠)
     private static List<RagEvalCase> createEvalCases() {
         return List.of(
