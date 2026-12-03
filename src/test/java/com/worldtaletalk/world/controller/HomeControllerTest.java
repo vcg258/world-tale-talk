@@ -1,5 +1,6 @@
 package com.worldtaletalk.world.controller;
 
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.notice.dto.NoticesDTO;
 import com.worldtaletalk.notice.service.NoticesService;
 import com.worldtaletalk.user.service.UserService;
@@ -20,6 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(HomeController.class)
 class HomeControllerTest {
 
@@ -37,6 +39,7 @@ class HomeControllerTest {
         List<WorldsDTO> worlds = List.of(WorldsDTO.builder().id(1L).build());
         List<WorldsDTO> featured = List.of(WorldsDTO.builder().id(2L).build());
         given(worldsService.getActiveWorlds()).willReturn(worlds);
+        given(worldsService.getFeaturedWorlds(3)).willReturn(featured);
         given(noticesService.getLatestActiveNotices(5)).willReturn(List.of(NoticesDTO.builder().id(1L).build()));
 
         mockMvc.perform(get(INDEX))

@@ -1,5 +1,7 @@
 package com.worldtaletalk.session.controller;
 
+import com.worldtaletalk.story.cache.StoryCacheService;
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.session.domain.SessionStatus;
 import com.worldtaletalk.session.dto.StorySessionsDTO;
 import com.worldtaletalk.session.service.StorySessionsService;
@@ -26,6 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@MockSecurityFilterBeans
 @WebMvcTest(AdminSessionController.class)
 class AdminSessionControllerTest {
 
@@ -34,6 +37,7 @@ class AdminSessionControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @MockitoBean private StorySessionsService storySessionsService;
+    @MockitoBean private StoryCacheService storyCacheService;
     @MockitoBean private WorldsService worldsService;
     @MockitoBean private UserService userService;
 

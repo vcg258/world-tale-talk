@@ -1,5 +1,6 @@
 package com.worldtaletalk.item.controller;
 
+import com.worldtaletalk.global.security.MockSecurityFilterBeans;
 import com.worldtaletalk.item.dto.ItemGradeConfigsDTO;
 import com.worldtaletalk.item.service.ItemGradeConfigsService;
 import com.worldtaletalk.user.service.UserService;
@@ -24,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 
+@MockSecurityFilterBeans
 @WebMvcTest(AdminItemController.class)
 class AdminItemControllerTest {
 

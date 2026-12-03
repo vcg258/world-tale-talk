@@ -1,5 +1,6 @@
 package com.worldtaletalk.user.controller;
 
+import com.worldtaletalk.global.security.RememberMeTokenRepository;
 import com.worldtaletalk.global.security.CustomUserDetails;
 import com.worldtaletalk.user.domain.user.UserRole;
 import com.worldtaletalk.user.domain.user.UserStatus;
@@ -44,6 +45,7 @@ class AdminUserControllerTest {
     @MockitoBean private UserService userService;
     @MockitoBean private UserSuspensionsService userSuspensionsService;
     @MockitoBean private SocialAccountsService socialAccountsService;
+    @MockitoBean private RememberMeTokenRepository rememberMeTokenRepository;
     private CustomUserDetails adminUser;
 
     @BeforeEach

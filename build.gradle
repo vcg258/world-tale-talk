@@ -71,7 +71,29 @@ dependencyManagement {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // OpenAI 임베딩을 호출하고 시간이 오래 걸리는 검색 품질 평가는 평소 test에서 제외 (ragEval로 실행)
+        excludeTags 'rag-eval'
+    }
     jvmArgs '-XX:+EnableDynamicAgentLoading'
     jvmArgs '-Xshare:off'
+}
+
+// 검색 품질 평가(rag-eval 태그)만 따로 실행: ./gradlew ragEval
+tasks.register('ragEval', Test) {
+    group = 'verification'
+    description = 'Runs the RAG retrieval quality evaluation (tests tagged rag-eval)'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'rag-eval'
+    }
+    jvmArgs '-XX:+EnableDynamicAgentLoading'
+    jvmArgs '-Xshare:off'
+    // 평가 결과(표)를 로그로 바로 보기 위함
+    testLogging {
+        showStandardStreams = true
+    }
+    // DB와 OpenAI 응답에 따라 결과가 달라지므로 입력이 같아도 건너뛰지 않고 매번 실행
+    outputs.upToDateWhen { false }
 }
