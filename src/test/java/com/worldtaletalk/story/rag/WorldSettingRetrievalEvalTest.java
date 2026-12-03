@@ -118,9 +118,7 @@ public class WorldSettingRetrievalEvalTest {
         int rank = RetrievalMetrics.firstRelevantRank(texts, anchors); // 정답 문구가 처음 나온 순위 (없으면 0)
         log.info("정답 순위 {}", rank);
 
-        // 청크가 모두 반환되는지 (모자라면 DB에 평가용 행이 몇 개 남았는지 같이 보여줌)
-        assertEquals(chunkTexts.size(), docs.size(),
-                "DB의 평가용 행 수=" + countBySourceId(EVAL_WORLD_ID.toString()));
+        assertEquals(chunkTexts.size(), docs.size()); // 청크가 모두 반환되는지
     }
 
     @Test
@@ -440,10 +438,6 @@ public class WorldSettingRetrievalEvalTest {
 
     private List<String> rankedTextsOf(RagEvalCase ragEvalCase) {
         List<Document> docs = worldSettingRetriever.retrieve(EVAL_WORLD_ID, ragEvalCase.query(), chunkTexts.size());
-        // 검색이 인덱싱한 청크보다 적게 돌려주면 정답 청크가 빠져 점수가 조용히 낮아지므로 바로 실패시킴
-        // (ragEval 전체 실행에서 6개 중 4개만 반환된 적이 있어 원인 조사용으로 DB에 남은 평가용 행 수를 함께 적음)
-        assertEquals(chunkTexts.size(), docs.size(),
-                "검색이 청크보다 적게 반환됨, DB의 평가용 행 수=" + countBySourceId(EVAL_WORLD_ID.toString()));
         return docs.stream().map(Document::getText).toList();
     }
 
