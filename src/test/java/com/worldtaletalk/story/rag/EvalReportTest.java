@@ -6,6 +6,7 @@ import org.junit.jupiter.api.function.Executable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,6 +46,51 @@ public class EvalReportTest {
                 () -> assertEquals(1.75 / 3, summaries.getLast().mrrAvg5(), 1e-9),
                 // 빈값은 예외처리
                 () -> assertThrows(IllegalArgumentException.class, () -> EvalReport.averageByType(List.of()))
+        );
+    }
+
+    @Test
+    @DisplayName("유형별 recall@k 평균과 전체(ALL) 평균이 맞게 계산되고 키 순서는 처음 나온 유형 순서 마지막이 ALL이며 크기 불일치와 빈 입력은 예외")
+    void averageRecallAtKByTypeTest() {
+        List<RagEvalCase> cases = createEvalCases();
+        List<List<String>> rankedTexts = createRankedTexts();
+        Map<String, Double> results = EvalReport.averageRecallAtKByType(cases, rankedTexts, 2);
+
+        assertAll(
+                // 키 순서: 처음 나온 유형 순서, 마지막이 ALL
+                () -> assertEquals(List.of("DIRECT", "ACTION", "ALL"), new ArrayList<>(results.keySet())),
+                // 유형별 평균 (DIRECT 3건: 1.0, 0.0, 1.0 / ACTION 1건: 0.5)
+                () -> assertEquals(2.0 / 3, results.get("DIRECT"), 1e-9),
+                () -> assertEquals(0.5, results.get("ACTION"), 1e-9),
+                // ALL은 전체 4건의 평균 (유형 평균의 평균 0.583이 아니고, 마지막 값 0.5도 아님)
+                () -> assertEquals(0.625, results.get("ALL"), 1e-9),
+                // k가 바뀌면 값도 바뀜 (k=3이면 b의 A와 d의 B가 3위 안에 들어와 4건 모두 1.0)
+                () -> assertEquals(1.0,EvalReport.averageRecallAtKByType(cases, rankedTexts, 3).get("ALL"), 1e-9),
+                // 크기 불일치와 빈 입력은 예외
+                () -> assertThrows(IllegalArgumentException.class,
+                        () -> EvalReport.averageRecallAtKByType(cases, rankedTexts.subList(0, 3), 2)),
+                () -> assertThrows(IllegalArgumentException.class,
+                        () -> EvalReport.averageRecallAtKByType(List.of(), List.of(), 2))
+        );
+    }
+
+    // 테스트용 더미 값 추가 헬퍼 (질문 4건: 정답 문구는 청크 텍스트 "A"처럼 한 글자로 둠)
+    private static List<RagEvalCase> createEvalCases() {
+        return List.of(
+                new RagEvalCase("a", "w", "DIRECT", "q", List.of("A")),
+                new RagEvalCase("b", "w", "DIRECT", "q", List.of("A")),
+                new RagEvalCase("c", "w", "DIRECT", "q", List.of("A")),
+                new RagEvalCase("d", "w", "ACTION", "q", List.of("A", "B"))
+        );
+    }
+
+    // 질문과 같은 순서로 대응하는 검색 순위 텍스트 (a: A가 1위, b: A가 3위, c: A가 2위, d: A가 1위 B가 3위)
+    private static List<List<String>> createRankedTexts() {
+        return List.of(
+                List.of("A", "B", "C"),
+                List.of("B", "C", "A"),
+                List.of("B", "A", "C"),
+                List.of("A", "C", "B")
         );
     }
 

@@ -16,10 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -58,6 +55,10 @@ public class WorldSettingRetrievalEvalTest {
         CHUNK_SIZE_PLAN.put(800, 350);
         CHUNK_SIZE_PLAN.put(400, 175);
         CHUNK_SIZE_PLAN.put(200, 90);
+    }
+    private static final int CONTEXT_BUDGET_CHARS = 4000;
+    private static int matchedTopK(int chunkSize) {
+        return CONTEXT_BUDGET_CHARS / chunkSize;
     }
 
     /**
@@ -273,6 +274,35 @@ public class WorldSettingRetrievalEvalTest {
         assertEquals(CHUNK_SIZE_PLAN.size(), randomAllMrrs.size());
     }
 
+    @Test
+    @DisplayName("문맥량(약 4000자)을 맞춰 크기별 topK(5/10/20)로 recall@맞춤K를 유형별로 출력한다")
+    void runMatchedTopKExperiment() throws IOException {
+        List<RagEvalCase> commonCases = findCommonCases(loadEvalCases());
+        List<Integer> topKs = new ArrayList<>();
+        int baselineChecked = 0;
+        for (Map.Entry<Integer, Integer> entry : CHUNK_SIZE_PLAN.entrySet()) {
+            reindexEvalWorld(entry.getKey(), entry.getValue());
+            int k = matchedTopK(entry.getKey());
+            assertTrue(k <= chunkTexts.size());
+            topKs.add(k);
+            List<List<String>> ranked = commonCases.stream().map(r -> rankedTextsOf(r)).toList();
+            Map<String, Double> recallByType = EvalReport.averageRecallAtKByType(commonCases, ranked, k);
+            log.info("크기 {}, topK {}, 청크 수 {}, 공통 질문 수 {}", entry.getKey(), k, chunkTexts.size(), commonCases.size());
+            recallByType.forEach((name, recall) ->
+                    log.info("name={} r@{}={}", name, k, recall));
+            // 기준(800/top5)은 기존 채점 경로의 recall@5 평균과 같아야 함 (순위 텍스트를 잘못 꺼냈는지 확인)
+            if (entry.getKey() == DEFAULT_CHUNK_SIZE) {
+                List<CaseResult> results = commonCases.stream().map(r -> evaluateCase(r)).toList();
+                double baselineRecall5 = EvalReport.averageByType(results).getLast().recallAvg5();
+                assertEquals(baselineRecall5, recallByType.get("ALL"), 1e-9);
+                baselineChecked++;
+            }
+        }
+        // 문맥량을 맞춘 topK가 크기 순서대로 5/10/20이고, 기준 비교가 실제로 한 번 실행됐는지 확인
+        assertEquals(List.of(5, 10, 20), topKs);
+        assertEquals(1, baselineChecked);
+    }
+
 
     /* Helper Method */
 
@@ -388,9 +418,13 @@ public class WorldSettingRetrievalEvalTest {
      * @return 질문 id, 유형, 정답 문구가 처음 나온 순위, recall@1/3/5
      */
     private CaseResult evaluateCase(RagEvalCase ragEvalCase) {
-        List<Document> docs = worldSettingRetriever.retrieve(EVAL_WORLD_ID, ragEvalCase.query(), chunkTexts.size());
-        List<String> texts = docs.stream().map(Document::getText).toList();
+        List<String> texts = rankedTextsOf(ragEvalCase);
         return EvalReport.scoreCase(ragEvalCase, texts);
+    }
+
+    private List<String> rankedTextsOf(RagEvalCase ragEvalCase) {
+        List<Document> docs = worldSettingRetriever.retrieve(EVAL_WORLD_ID, ragEvalCase.query(), chunkTexts.size());
+        return docs.stream().map(Document::getText).toList();
     }
 
     /**

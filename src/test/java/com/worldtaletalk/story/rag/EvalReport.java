@@ -26,6 +26,7 @@ public final class EvalReport {
     static List<TypeSummary> averageByType(List<CaseResult> caseResults) {
         Map<String, List<CaseResult>> byType = new LinkedHashMap<>();
         List<TypeSummary> summaries = new ArrayList<>();
+
         for (CaseResult caseResult : caseResults) {
             byType.computeIfAbsent(caseResult.type(), t -> new ArrayList<>()).add(caseResult);
         }
@@ -58,7 +59,47 @@ public final class EvalReport {
         );
     }
 
+    static Map<String, Double> averageRecallAtKByType(
+            List<RagEvalCase> ragEvalCases,
+            List<List<String>> rankedTexts,
+            int k
+    ) {
+        Map<String, Double> results = new LinkedHashMap<>();
+        Map<String, List<Double>> byType = new LinkedHashMap<>();
+        List<Double> recalls = new ArrayList<>();
+
+        if (ragEvalCases.size() != rankedTexts.size()) {
+            throw new IllegalArgumentException("크기가 다름");
+        }
+        if (ragEvalCases.isEmpty()) {
+            throw new IllegalArgumentException("평균낼 결과가 없음 : " + ragEvalCases);
+        }
+        for (int i = 0; i < ragEvalCases.size(); i++) {
+            double recallAtK = RetrievalMetrics.recallAtK(rankedTexts.get(i), ragEvalCases.get(i).expectedAnchors(), k);
+            byType.computeIfAbsent(ragEvalCases.get(i).type(), t -> new ArrayList<>()).add(recallAtK);
+            recalls.add(recallAtK);
+        }
+        for (Map.Entry<String, List<Double>> entry : byType.entrySet()) {
+            String type = entry.getKey();
+            List<Double> scores = entry.getValue();
+            results.put(type, average(scores));
+        }
+        results.put("ALL", average(recalls));
+        return results;
+    }
+
     /* Helper Method */
+
+    /**
+     * 점수 목록의 평균을 구함 (유형별 줄과 ALL 줄을 같은 방식으로 계산하려고 분리함)
+     * 호출하는 쪽에서 목록이 비어 있지 않음을 이미 보장하므로 빈 목록 검사는 하지 않음
+     *
+     * @param scores 평균을 낼 점수 목록
+     * @return 평균 점수
+     */
+    private static double average(List<Double> scores) {
+        return scores.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
+    }
 
     /**
      * 결과 목록 하나의 recall@1/3/5와 MRR@5 평균을 구해 한 줄(TypeSummary)로 만듦
