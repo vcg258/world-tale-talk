@@ -16,6 +16,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -210,6 +212,12 @@ public class WorldSettingRetrievalEvalTest {
 
         List<TypeSummary> randomBaseline = RandomBaseline.simulate(ragEvalCases, chunkTexts, RANDOM_TRIALS, RANDOM_SEED);
         log.info("------ 질문마다 청크순서를 무작위로 섞은 후 평균 ------\n{}", EvalReport.formatSummary(randomBaseline));
+        // 결과를 CSV로 저장 (build/rag-eval/)
+        Path casesCsv = writeCsv("baseline-cases.csv", EvalReport.casesToCsv(results));
+        writeCsv("baseline-summary.csv", EvalReport.summariesToCsv(summaries));
+        writeCsv("baseline-random.csv", EvalReport.summariesToCsv(randomBaseline));
+        // 질문별 CSV는 머리글 1줄 + 질문 수만큼의 줄이어야 함
+        assertEquals(ragEvalCases.size() + 1, Files.readAllLines(casesCsv).size());
         // 결과 개수와 id 순서가 평가 세트와 같은지 검증
         assertEquals(answerIdx, resultIdx);
     }
@@ -287,6 +295,22 @@ public class WorldSettingRetrievalEvalTest {
 
 
     /* Helper Method */
+
+    /**
+     * CSV 문자열을 build/rag-eval/ 아래 파일로 저장 (같은 이름이면 덮어씀)
+     * 결과를 로그에만 두면 실행이 끝난 뒤 비교하기 어려워서 파일로 남기려고 둠
+     * build 아래에 두는 이유는 git에 올라가지 않고 clean으로 지울 수 있기 때문임
+     *
+     * @param fileName 저장할 파일 이름 (예: baseline-cases.csv)
+     * @param csv      저장할 CSV 내용
+     * @return 저장한 파일 경로
+     * @throws IOException 폴더를 만들지 못했거나 파일을 쓰지 못한 경우
+     */
+    private Path writeCsv(String fileName, String csv) throws IOException {
+        Path dir = Path.of("build", "rag-eval");
+        Files.createDirectories(dir);
+        return Files.writeString(dir.resolve(fileName), csv, StandardCharsets.UTF_8);
+    }
 
     /**
      * 평가용 설정집(elfheim.txt)을 인자로 받은 크기로 청킹해서 반환

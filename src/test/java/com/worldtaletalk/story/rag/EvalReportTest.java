@@ -93,6 +93,29 @@ public class EvalReportTest {
         );
     }
 
+    @Test
+    @DisplayName("질문별 결과와 평균 목록을 머리글이 있는 CSV로 반올림 없이 만들고 빈 입력은 예외")
+    void csvTest() {
+        List<TypeSummary> summaries = List.of(
+                new TypeSummary("DIRECT", 10, 0.5, 2.0 / 3, 1.0, 0.75)
+        );
+        String expectedCases = "id,type,rank,r@1,r@3,r@5,mrr@5\n"
+                + "a,DIRECT,1,1.0,1.0,1.0,1.0\n"
+                + "b,DIRECT,2,0.0,1.0,1.0,0.5\n"
+                + "c,ACTION,4,0.0,0.0,1.0,0.25\n";
+        String expectedSummaries = "name,queryCount,r@1,r@3,r@5,mrr@5\n"
+                + "DIRECT,10,0.5,0.6666666666666666,1.0,0.75\n";
+
+        assertAll(
+                // 질문 순서, 열 순서, 값 그대로(반올림 없음)를 한 번에 검증
+                () -> assertEquals(expectedCases, EvalReport.casesToCsv(createResults())),
+                () -> assertEquals(expectedSummaries, EvalReport.summariesToCsv(summaries)),
+                // 빈 입력은 예외
+                () -> assertThrows(IllegalArgumentException.class, () -> EvalReport.casesToCsv(List.of())),
+                () -> assertThrows(IllegalArgumentException.class, () -> EvalReport.summariesToCsv(List.of()))
+        );
+    }
+
     // 테스트용 더미 값 추가 헬퍼 (질문 4건: 정답 문구는 청크 텍스트 "A"처럼 한 글자로 둠)
     private static List<RagEvalCase> createEvalCases() {
         return List.of(

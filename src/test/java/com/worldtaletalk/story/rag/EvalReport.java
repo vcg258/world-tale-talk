@@ -117,6 +117,55 @@ public final class EvalReport {
         return table.toString();
     }
 
+    /**
+     * 질문별 채점 결과를 CSV 문자열로 만듦 (스프레드시트로 열어 정렬, 비교하려고 파일로 남기기 위함)
+     * 점수는 표와 달리 반올림하지 않고 그대로 적음 (나중에 다시 계산해도 값이 어긋나지 않게 하기 위함)
+     * id와 유형에는 쉼표가 없다고 보고 따옴표 처리는 하지 않음
+     *
+     * @param caseResults 질문별 채점 결과
+     * @return 머리글 한 줄과 질문마다 한 줄 (각 줄 끝은 \n)
+     * @throws IllegalArgumentException 채점 결과가 비어 있는 경우
+     */
+    static String casesToCsv(List<CaseResult> caseResults) {
+        if (caseResults.isEmpty()) {
+            throw new IllegalArgumentException("CSV로 만들 채점 결과가 없음");
+        }
+        StringBuilder csv = new StringBuilder("id,type,rank,r@1,r@3,r@5,mrr@5\n");
+        for (CaseResult caseResult : caseResults) {
+            csv.append(caseResult.id()).append(',')
+                    .append(caseResult.type()).append(',')
+                    .append(caseResult.rank()).append(',')
+                    .append(caseResult.recallAt1()).append(',')
+                    .append(caseResult.recallAt3()).append(',')
+                    .append(caseResult.recallAt5()).append(',')
+                    .append(caseResult.mrrAt5()).append('\n');
+        }
+        return csv.toString();
+    }
+
+    /**
+     * 유형별/전체 평균 목록을 CSV 문자열로 만듦 (점수는 반올림하지 않고 그대로 적음)
+     *
+     * @param summaries 유형별 줄들과 마지막 ALL 줄
+     * @return 머리글 한 줄과 평균 줄 수만큼의 줄 (각 줄 끝은 \n)
+     * @throws IllegalArgumentException 평균 목록이 비어 있는 경우
+     */
+    static String summariesToCsv(List<TypeSummary> summaries) {
+        if (summaries.isEmpty()) {
+            throw new IllegalArgumentException("CSV로 만들 평균이 없음");
+        }
+        StringBuilder csv = new StringBuilder("name,queryCount,r@1,r@3,r@5,mrr@5\n");
+        for (TypeSummary summary : summaries) {
+            csv.append(summary.name()).append(',')
+                    .append(summary.queryCount()).append(',')
+                    .append(summary.recallAvg1()).append(',')
+                    .append(summary.recallAvg3()).append(',')
+                    .append(summary.recallAvg5()).append(',')
+                    .append(summary.mrrAvg5()).append('\n');
+        }
+        return csv.toString();
+    }
+
     /* Helper Method */
 
     /**
