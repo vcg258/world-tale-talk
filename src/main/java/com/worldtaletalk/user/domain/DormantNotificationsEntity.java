@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 @Builder
 @ToString
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Table(name = "dormant_notifications")
 public class DormantNotificationsEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
