@@ -15,7 +15,7 @@ import java.util.List;
 @Getter
 @Builder
 @ToString
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "personas", indexes = @Index(name = "idx_personas_world_id", columnList = "world_id"))
 public class PersonasEntity extends BaseTimeEntity {

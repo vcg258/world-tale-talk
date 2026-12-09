@@ -9,7 +9,7 @@ import lombok.*;
 @Getter
 @Builder
 @ToString
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "session_stat_snapshots")
 public class SessionStatSnapshotsEntity extends BaseTimeEntity {

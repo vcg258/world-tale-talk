@@ -10,7 +10,7 @@ import lombok.*;
 @Getter
 @Builder
 @ToString
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "session_items", indexes = {
         @Index(name = "idx_session_items_session_id", columnList = "session_id"),

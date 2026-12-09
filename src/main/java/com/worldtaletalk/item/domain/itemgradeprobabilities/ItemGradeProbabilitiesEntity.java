@@ -10,7 +10,7 @@ import org.hibernate.annotations.Check;
 @Getter
 @Builder
 @ToString
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "item_grade_probabilities",
         uniqueConstraints = @UniqueConstraint(name = "item_grade_probabilities_phase_grade_key", columnNames = {"phase", "grade"}))

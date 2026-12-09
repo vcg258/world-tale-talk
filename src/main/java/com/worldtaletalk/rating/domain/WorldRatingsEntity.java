@@ -12,7 +12,7 @@ import org.hibernate.annotations.Check;
 @Getter
 @Builder
 @ToString
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "world_ratings",
         indexes = {

@@ -16,7 +16,7 @@ import java.util.List;
 @Builder
 @ToString
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Table(name = "worlds", indexes = {
         @Index(name = "idx_worlds_is_active", columnList = "is_active"),
         @Index(name = "idx_worlds_rating_avg", columnList = "rating_avg")
